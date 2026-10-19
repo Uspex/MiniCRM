@@ -34,7 +34,7 @@
                     @endif
 
 
-                    @if(auth()->user()->hasAnyPermission([\App\Models\Permission::PERMISSION_TASK_LIST, \App\Models\Permission::PERMISSION_ACTIVITY_LIST, \App\Models\Permission::PERMISSION_TASK_CANCEL_APPROVE]))
+                    @if(auth()->user()->hasAnyPermission([\App\Models\Permission::PERMISSION_TASK_LIST, \App\Models\Permission::PERMISSION_ACTIVITY_LIST, \App\Models\Permission::PERMISSION_TASK_REQUEST_APPROVE]))
                         <li class="nk-menu-heading">
                             <h6 class="overline-title text-primary-alt">{{ __('common.menu.tasks') }}</h6>
                         </li><!-- .nk-menu-heading -->
@@ -48,7 +48,7 @@
                             </li><!-- .nk-menu-item -->
                         @endif
 
-                        @if(auth()->user()->hasPermissionTo(\App\Models\Permission::PERMISSION_TASK_CANCEL_APPROVE))
+                        @if(auth()->user()->hasPermissionTo(\App\Models\Permission::PERMISSION_TASK_REQUEST_APPROVE))
                             <li class="nk-menu-item {{ request()->routeIs('admin.task.request.*') ? 'active' : '' }}">
                                 <a href="{{ route('admin.task.request.index') }}" class="nk-menu-link">
                                     <span class="nk-menu-icon"><em class="icon ni ni-na"></em></span>

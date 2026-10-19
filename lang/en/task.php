@@ -105,7 +105,6 @@ return [
         'approve_success'      => 'Request approved',
         'reject_success'       => 'Request rejected',
         'already_processed'    => 'The request has already been processed',
-        'cannot_self'          => 'You cannot approve your own request',
         'empty'                => 'No requests',
         'filter_type'          => 'Request type',
         'filter_status'        => 'Request status',

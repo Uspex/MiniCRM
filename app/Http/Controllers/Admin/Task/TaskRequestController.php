@@ -25,7 +25,7 @@ class TaskRequestController extends Controller
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:'.Permission::PERMISSION_TASK_CANCEL_APPROVE),
+            new Middleware('permission:'.Permission::PERMISSION_TASK_REQUEST_APPROVE),
         ];
     }
 
@@ -84,7 +84,7 @@ class TaskRequestController extends Controller
 
     /**
      * Одобрить запрос: отмена исключает операцию из отчётов, правка применяет изменения.
-     * Одобрить может только другой сотрудник (не автор запроса).
+     * Свой запрос одобрить можно — автор и одобривший сохраняются в операции и истории.
      */
     public function approve(Request $request, int $id): RedirectResponse
     {
@@ -92,10 +92,6 @@ class TaskRequestController extends Controller
 
         if (!$task->hasPendingRequest()) {
             return back()->with('error', __('task.request.already_processed'));
-        }
-
-        if ((int) $task->request_requested_by === auth()->id()) {
-            return back()->with('error', __('task.request.cannot_self'));
         }
 
         $comment = $request->input('decision_comment');

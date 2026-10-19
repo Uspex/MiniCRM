@@ -105,7 +105,6 @@ return [
         'approve_success'      => 'Запрос одобрен',
         'reject_success'       => 'Запрос отклонён',
         'already_processed'    => 'Запрос уже обработан',
-        'cannot_self'          => 'Нельзя одобрить собственный запрос',
         'empty'                => 'Запросов нет',
         'filter_type'          => 'Тип запроса',
         'filter_status'        => 'Статус запроса',

@@ -169,9 +169,9 @@
 
                                         @if(! $readonly || $canCancelRequest)
                                             <div class="card-inner">
-                                                <div class="nk-block d-flex flex-wrap justify-content-end align-items-center gap-2">
+                                                <div class="nk-block form-actions">
                                                     @if(! $readonly && $sendsForApproval)
-                                                        <span class="text-soft small">{{ __('task.request.submit_hint') }}</span>
+                                                        <span class="text-soft small form-actions-hint">{{ __('task.request.submit_hint') }}</span>
                                                     @endif
                                                     @if($canCancelRequest)
                                                         <button type="button" class="btn btn-sm btn-outline-danger"
