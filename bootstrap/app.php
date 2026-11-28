@@ -4,6 +4,8 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Illuminate\Session\TokenMismatchException;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use App\Http\Middleware\UserLanguageMiddleware;
 
 
@@ -26,5 +28,22 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectUsersTo(fn (Request $request) => route('admin.task.index'));
     })
     ->withExceptions(function (Exceptions $exceptions) {
-        //
+        // 419 — устаревший CSRF-токен или потерянная сессия (страница входа открыта давно, кнопка «Назад»,
+        // cookie сессии перезаписана другим сайтом на том же IP). Вместо страницы ошибки: сбрасываем сессию
+        // (браузер получит новую cookie и свежий токен) и возвращаем на страницу входа с сообщением.
+        // AJAX/JSON-запросы получают 419 как раньше.
+        $exceptions->render(function (HttpException $e, Request $request) {
+            if ($e->getStatusCode() !== 419
+                || ! $e->getPrevious() instanceof TokenMismatchException
+                || $request->expectsJson()) {
+                return null;
+            }
+
+            if ($request->hasSession()) {
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+            }
+
+            return redirect('/')->with('auth_notice', __('auth.session_expired'));
+        });
     })->create();

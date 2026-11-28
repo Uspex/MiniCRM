@@ -13,6 +13,8 @@
     <title>@yield('title', config('app.name'))</title>
 
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    {{-- Перезагрузка за минуту до истечения сессии: открытая надолго страница входа всегда держит рабочий токен --}}
+    <meta http-equiv="refresh" content="{{ max(60, ((int) config('session.lifetime') - 1) * 60) }}">
 
     <!-- StyleSheets  -->
     <link rel="stylesheet" href="{{ asset('assets/css/dashlite.css') }}">
@@ -38,6 +40,12 @@
                                         <h4 class="nk-block-title">{{ __("auth.form.login") }}</h4>
                                     </div>
                                 </div>
+                                @if(session('auth_notice'))
+                                    <div class="alert alert-warning">{{ session('auth_notice') }}</div>
+                                @endif
+                                @if($errors->any())
+                                    <div class="alert alert-danger">{{ $errors->first() }}</div>
+                                @endif
                                 <form method="POST"  action="{{ route('login') }}">
                                     {{ csrf_field() }}
                                     <div class="form-group">
@@ -45,7 +53,7 @@
                                             <label class="form-label" for="default-01">{{ __("auth.form.username") }}</label>
                                         </div>
                                         <div class="form-control-wrap">
-                                            <input type="text" name="username" class="form-control form-control-lg" id="default-01" placeholder="{{ __("auth.form.username_placeholder") }}">
+                                            <input type="text" name="username" value="{{ old('username') }}" class="form-control form-control-lg" id="default-01" placeholder="{{ __("auth.form.username_placeholder") }}">
                                         </div>
                                     </div>
                                     <div class="form-group">

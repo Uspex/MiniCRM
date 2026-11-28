@@ -17,4 +17,9 @@ return [
         'date_to'     => 'Date To',
         'period'      => 'Period',
     ],
+
+    'validation' => [
+        'period_order' => 'The period end date cannot be earlier than the start date.',
+        'period_max'   => 'The period must not exceed :days days.',
+    ],
 ];

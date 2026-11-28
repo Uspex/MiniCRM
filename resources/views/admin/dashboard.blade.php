@@ -2,6 +2,13 @@
 
 @push('style')
     <link rel="stylesheet" href="{{ asset('assets/js/libs/daterangepicker/daterangepicker.css') }}">
+    <style>
+        /* Подсветка ячеек факт/план — классами вместо inline-стилей на каждой ячейке */
+        .dash-table .dash-ok  { border-bottom: 2px solid #1ee0ac !important; }
+        .dash-table .dash-bad { border-bottom: 2px solid #f4bd0e !important; }
+        .dash-table .dash-total.dash-ok  { background-color: rgba(30, 224, 172, 0.15); }
+        .dash-table .dash-total.dash-bad { background-color: rgba(244, 189, 14, 0.15); }
+    </style>
 @endpush
 
 @section('content')
@@ -111,7 +118,7 @@
                         {{-- Таблица с данными --}}
                         <div class="mt-4 mb-4">
                             <div class="table-responsive pb-2">
-                                <table class="table table-bordered table-striped table-sm">
+                                <table class="table table-bordered table-striped table-sm dash-table" id="dashTable">
                                     <thead>
                                         <tr>
                                             <th class="text-nowrap">{{ __('task.list.head.activity') }}</th>
@@ -121,98 +128,44 @@
                                             <th class="text-center text-nowrap"><strong>{{ __('dashboard.table_total') }}</strong></th>
                                         </tr>
                                     </thead>
+                                    @php $coeffLabel = __('dashboard.coefficient'); @endphp
                                     <tbody>
-                                        @php
-                                            $columnTotals = array_fill(0, count($chartData['labels']), 0);
-                                            $columnPlanTotals = array_fill(0, count($chartData['labels']), 0);
-                                            $factDatasets = array_filter($chartData['datasets'], fn($ds) => empty($ds['isPlan']));
-                                            $planDataByLabel = [];
-                                            foreach ($chartData['datasets'] as $ds) {
-                                                if (!empty($ds['isPlan'])) {
-                                                    $planDataByLabel[$ds['label']] = $ds['data'];
-                                                }
-                                            }
-                                        @endphp
-                                        @foreach($factDatasets as $dataset)
-                                            @php
-                                                $planKey = __('dashboard.plan_label', ['name' => $dataset['label']]);
-                                                $planData = $planDataByLabel[$planKey] ?? null;
-                                            @endphp
+                                        @foreach($tableData['rows'] as $row)
                                             <tr data-chart-row>
-                                                <td class="text-nowrap"><span class="d-inline-block me-1" data-chart-color style="width:10px;height:10px;"></span> {{ $dataset['label'] }}</td>
-                                                @foreach($dataset['data'] as $i => $value)
-                                                    @php
-                                                        $planVal = $planData[$i] ?? null;
-                                                        $borderStyle = '';
-                                                        $cellTitle = '';
-                                                        if ($planVal && $value) {
-                                                            $borderStyle = $value >= $planVal ? 'border-bottom: 2px solid #1ee0ac !important;' : 'border-bottom: 2px solid #f4bd0e !important;';
-                                                            $cellTitle = __('dashboard.coefficient') . ': ' . round($value / $planVal, 2);
-                                                        }
-                                                    @endphp
-                                                    <td class="text-center" @if($borderStyle) style="{{ $borderStyle }}" @endif @if($cellTitle) data-bs-toggle="tooltip" data-bs-placement="top" title="{{ $cellTitle }}" @endif>
-                                                        @if($value || $planVal)
-                                                            {{ $value ?: 0 }}@if($planVal)/{{ $planVal }}@endif
-                                                        @endif
-                                                    </td>
-                                                    @php
-                                                        $columnTotals[$i] += $value;
-                                                        $columnPlanTotals[$i] += $planVal ?: 0;
-                                                    @endphp
+                                                <td class="text-nowrap"><span class="d-inline-block me-1" data-chart-color style="width:10px;height:10px;"></span> {{ $row['label'] }}</td>
+                                                @foreach($row['cells'] as $cell)
+                                                    @if($cell['coeff'] !== null)
+                                                        <td class="text-center {{ $cell['ok'] ? 'dash-ok' : 'dash-bad' }}" data-coeff-tip title="{{ $coeffLabel }}: {{ $cell['coeff'] }}">{{ $cell['text'] }}</td>
+                                                    @else
+                                                        <td class="text-center">{{ $cell['text'] }}</td>
+                                                    @endif
                                                 @endforeach
-                                                @php
-                                                    $factTotal = array_sum($dataset['data']);
-                                                    $planTotal = $planData ? array_sum($planData) : null;
-                                                    $rowCoeff = ($planTotal && $factTotal) ? round($factTotal / $planTotal, 2) : null;
-                                                    $totalStyle = '';
-                                                    $totalTitle = '';
-                                                    if ($rowCoeff !== null) {
-                                                        $bgColor = $rowCoeff >= 1 ? 'rgba(30, 224, 172, 0.15)' : 'rgba(244, 189, 14, 0.15)';
-                                                        $borderColor = $rowCoeff >= 1 ? '#1ee0ac' : '#f4bd0e';
-                                                        $totalStyle = "background-color: {$bgColor}; border-bottom: 2px solid {$borderColor} !important;";
-                                                        $totalTitle = __('dashboard.coefficient') . ': ' . $rowCoeff;
-                                                    }
-                                                @endphp
-                                                <td class="text-center" @if($totalStyle) style="{{ $totalStyle }}" @endif @if($totalTitle) data-bs-toggle="tooltip" data-bs-placement="top" title="{{ $totalTitle }}" @endif>
-                                                    <strong>{{ $factTotal }}@if($planTotal)/{{ $planTotal }}@endif</strong>
-                                                </td>
+                                                @php $total = $row['total']; @endphp
+                                                @if($total['coeff'] !== null)
+                                                    <td class="text-center dash-total {{ $total['ok'] ? 'dash-ok' : 'dash-bad' }}" data-coeff-tip title="{{ $coeffLabel }}: {{ $total['coeff'] }}"><strong>{{ $total['text'] }}</strong></td>
+                                                @else
+                                                    <td class="text-center"><strong>{{ $total['text'] }}</strong></td>
+                                                @endif
                                             </tr>
                                         @endforeach
                                     </tbody>
-                                    @if(count($factDatasets) > 1)
+                                    @if($tableData['footer'])
                                     <tfoot>
                                         <tr>
                                             <td class="text-nowrap"><strong>{{ __('dashboard.table_total') }}</strong></td>
-                                            @foreach($columnTotals as $ci => $colTotal)
-                                                @php
-                                                    $colPlan = $columnPlanTotals[$ci];
-                                                    $colStyle = '';
-                                                    $colTitle = '';
-                                                    if ($colPlan && $colTotal) {
-                                                        $colStyle = $colTotal >= $colPlan ? 'border-bottom: 2px solid #1ee0ac !important;' : 'border-bottom: 2px solid #f4bd0e !important;';
-                                                        $colTitle = __('dashboard.coefficient') . ': ' . round($colTotal / $colPlan, 2);
-                                                    }
-                                                @endphp
-                                                <td class="text-center" @if($colStyle) style="{{ $colStyle }}" @endif @if($colTitle) data-bs-toggle="tooltip" data-bs-placement="top" title="{{ $colTitle }}" @endif>
-                                                    <strong>@if($colTotal || $colPlan){{ $colTotal ?: 0 }}@if($colPlan)/{{ $colPlan }}@endif @endif</strong>
-                                                </td>
+                                            @foreach($tableData['footer']['cells'] as $cell)
+                                                @if($cell['coeff'] !== null)
+                                                    <td class="text-center {{ $cell['ok'] ? 'dash-ok' : 'dash-bad' }}" data-coeff-tip title="{{ $coeffLabel }}: {{ $cell['coeff'] }}"><strong>{{ $cell['text'] }}</strong></td>
+                                                @else
+                                                    <td class="text-center"><strong>{{ $cell['text'] }}</strong></td>
+                                                @endif
                                             @endforeach
-                                            @php
-                                                $grandFact = array_sum($columnTotals);
-                                                $grandPlan = array_sum($columnPlanTotals);
-                                                $grandCoeff = ($grandPlan && $grandFact) ? round($grandFact / $grandPlan, 2) : null;
-                                                $grandStyle = '';
-                                                $grandTitle = '';
-                                                if ($grandCoeff !== null) {
-                                                    $bgColor = $grandCoeff >= 1 ? 'rgba(30, 224, 172, 0.15)' : 'rgba(244, 189, 14, 0.15)';
-                                                    $borderColor = $grandCoeff >= 1 ? '#1ee0ac' : '#f4bd0e';
-                                                    $grandStyle = "background-color: {$bgColor}; border-bottom: 2px solid {$borderColor} !important;";
-                                                    $grandTitle = __('dashboard.coefficient') . ': ' . $grandCoeff;
-                                                }
-                                            @endphp
-                                            <td class="text-center" @if($grandStyle) style="{{ $grandStyle }}" @endif @if($grandTitle) data-bs-toggle="tooltip" data-bs-placement="top" title="{{ $grandTitle }}" @endif>
-                                                <strong>{{ $grandFact }}@if($grandPlan)/{{ $grandPlan }}@endif</strong>
-                                            </td>
+                                            @php $total = $tableData['footer']['total']; @endphp
+                                            @if($total['coeff'] !== null)
+                                                <td class="text-center dash-total {{ $total['ok'] ? 'dash-ok' : 'dash-bad' }}" data-coeff-tip title="{{ $coeffLabel }}: {{ $total['coeff'] }}"><strong>{{ $total['text'] }}</strong></td>
+                                            @else
+                                                <td class="text-center"><strong>{{ $total['text'] }}</strong></td>
+                                            @endif
                                         </tr>
                                     </tfoot>
                                     @endif
@@ -253,13 +206,14 @@
     ranges['{{ __('common.daterangepicker.ranges.week') }}'] = [moment().subtract(6, 'days'), moment()];
     ranges['{{ __('common.daterangepicker.ranges.month') }}'] = [moment().subtract(29, 'days'), moment()];
     ranges['{{ __('common.daterangepicker.ranges.quarter') }}'] = [moment().subtract(2, 'months').startOf('month'), moment()];
-    ranges['{{ __('common.daterangepicker.ranges.year') }}'] = [moment().startOf('year'), moment()];
+    // Пресета «Год» нет — период ограничен {{ $maxPeriodDays }} днями
 
     $('#dateRangePicker').daterangepicker({
         locale: locale,
         ranges: ranges,
         startDate: moment($('#inputDateFrom').val(), 'DD.MM.YYYY'),
         endDate: moment($('#inputDateTo').val(), 'DD.MM.YYYY'),
+        maxSpan: { days: {{ $maxPeriodDays - 1 }} },
         opens: 'left',
     }, function (start, end) {
         $('#inputDateFrom').val(start.format('DD.MM.YYYY'));
@@ -300,6 +254,9 @@
 
     if (!chartData.datasets || chartData.datasets.length === 0) return;
 
+    // Длинный период: без точек, анимации и сглаживания — иначе отрисовка тысяч точек подвешивает вкладку
+    var isLongPeriod = chartData.labels.length > 60;
+
     function generateColor(i, total) {
         var hue = Math.round((i * 360) / total) % 360;
         return {
@@ -339,9 +296,9 @@
             borderColor: color.border,
             backgroundColor: color.bg,
             borderWidth: 2,
-            tension: 0.3,
+            tension: isLongPeriod ? 0 : 0.3,
             fill: false,
-            pointRadius: 3,
+            pointRadius: isLongPeriod ? 0 : 3,
             pointHoverRadius: 5,
             order: 0,
         };
@@ -350,39 +307,52 @@
     var ctx = document.getElementById('employeeChart');
     if (!ctx) return;
 
+    var chartOptions = {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: {
+            mode: 'nearest',
+            // Без точек попасть курсором в точку нельзя — на длинном периоде тултип по ближайшему значению
+            intersect: !isLongPeriod,
+        },
+        plugins: {
+            legend: {
+                display: false,
+            },
+        },
+        scales: {
+            x: {
+                display: true,
+                grid: { color: 'rgba(82,100,132,.1)' },
+                ticks: { color: '#8094ae', font: { size: 11 } },
+            },
+            y: {
+                display: true,
+                beginAtZero: true,
+                grid: { color: 'rgba(82,100,132,.1)' },
+                ticks: { color: '#8094ae', font: { size: 11 }, precision: 0 },
+            },
+        },
+    };
+
+    if (isLongPeriod) {
+        chartOptions.animation = false;
+    }
+
     new Chart(ctx.getContext('2d'), {
         type: 'line',
         data: {
             labels: chartData.labels,
             datasets: datasets,
         },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            interaction: {
-                mode: 'nearest',
-                intersect: true,
-            },
-            plugins: {
-                legend: {
-                    display: false,
-                },
-            },
-            scales: {
-                x: {
-                    display: true,
-                    grid: { color: 'rgba(82,100,132,.1)' },
-                    ticks: { color: '#8094ae', font: { size: 11 } },
-                },
-                y: {
-                    display: true,
-                    beginAtZero: true,
-                    grid: { color: 'rgba(82,100,132,.1)' },
-                    ticks: { color: '#8094ae', font: { size: 11 }, precision: 0 },
-                },
-            },
-        },
+        options: chartOptions,
     });
+
+    // Тултип коэффициента — один делегированный экземпляр на таблицу вместо экземпляра на каждую ячейку
+    var dashTable = document.getElementById('dashTable');
+    if (dashTable && typeof bootstrap !== 'undefined') {
+        new bootstrap.Tooltip(dashTable, { selector: '[data-coeff-tip]', placement: 'top' });
+    }
 
     // Раскрасить кружки в таблице цветами графика
     var rows = document.querySelectorAll('[data-chart-row]');
